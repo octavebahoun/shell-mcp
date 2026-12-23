@@ -1,0 +1,4 @@
+perf stat/record NON disponibles : kernel.perf_event_paranoid=4 et aucune capacité CAP_PERFMON/CAP_SYS_ADMIN dans cet environnement.
+Aucune permission système modifiée (consigne du brief).
+Profilage utilisé à la place : compteurs /proc (smaps_rollup, stat, status), échantillonnage à 100 ms, harness micro par couche.
+Pas de flamegraph : limite expérimentale signalée.

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "shell": {
+      "command": "/chemin/vers/shell-mcp",
+      "args": ["mcp"],
+      "env": {
+        "SHELL_MCP_AGENT_ID": "agent-a"
+      }
+    }
+  }
+}

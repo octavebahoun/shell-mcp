@@ -1,0 +1,14 @@
+[package]
+name = "shell-mcp"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Serveur MCP shell local (PTY persistants, reprise humaine) pour Linux"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3

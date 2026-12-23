@@ -1,0 +1,12 @@
+[package]
+name = "shell-mcp-microbench"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde_json = "1.0"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+debug = true

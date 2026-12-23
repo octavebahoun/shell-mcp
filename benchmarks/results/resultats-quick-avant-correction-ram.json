@@ -1,0 +1,896 @@
+{
+  "environnement": {
+    "date": "2026-12-18T04:09:16+0100",
+    "os": "Linux precieux-HP-ProBook-650-G1 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux",
+    "noyau": "7.0.0-48-generic",
+    "cpu": "Intel(R) Core(TM) i5-6200U CPU @ 2.30GHz",
+    "coeurs": 4,
+    "ram_meminfo": "7481532 kB",
+    "gouverneur_cpu": "powersave",
+    "virt": "none",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "dependances_lock": {
+      "serde": "1.0.230",
+      "serde_json": "1.0.157",
+      "libc": "0.2.191"
+    },
+    "commit": "aucun (workspace sans dépôt git) ; binaire identifié par SHA-256",
+    "binaire": "./target/release/shell-mcp",
+    "binaire_sha256": "1b3d4900e9cbdbb684082ad529e6c6bce74df47e529a3d6589641725b97d4633",
+    "mode_build": "release (profil du dépôt, symboles de débogage conservés pour le microbench)",
+    "instrumentation_ajoutee": "aucune dans le serveur ; impact nul par construction"
+  },
+  "configuration": {
+    "mode": "quick",
+    "repetitions": 1,
+    "note_repetitions": "5 répétitions pour cold/latences en full ; charges continues adaptées (échantillons indiqués)"
+  },
+  "demarrage_froid": [
+    {
+      "service_socket_ms": 10.625,
+      "adapter_init_ms": 10.568,
+      "tools_list_ms": 0.37,
+      "first_open_call_ms": 2.429,
+      "open_to_ready_ms": 10.638,
+      "cold_total_ms": 34.26,
+      "reconnect_existing_pty_ms": 23.579,
+      "tools_count": 10
+    }
+  ],
+  "latences_outils": {
+    "shell_open_resume": {
+      "par_repetition": [
+        {
+          "n": 100,
+          "errors": 0,
+          "min_ms": 0.09,
+          "p50_ms": 0.149,
+          "p95_ms": 0.31,
+          "p99_ms": 1.653,
+          "max_ms": 2.291,
+          "mean_ms": 0.204
+        }
+      ],
+      "p50_des_p50_ms": 0.149,
+      "p95_des_p95_ms": 0.31,
+      "n_par_repetition": 100
+    },
+    "shell_list": {
+      "par_repetition": [
+        {
+          "n": 100,
+          "errors": 0,
+          "min_ms": 0.098,
+          "p50_ms": 0.13,
+          "p95_ms": 1.145,
+          "p99_ms": 2.136,
+          "max_ms": 2.465,
+          "mean_ms": 0.297
+        }
+      ],
+      "p50_des_p50_ms": 0.13,
+      "p95_des_p95_ms": 1.145,
+      "n_par_repetition": 100
+    },
+    "shell_status_idle": {
+      "par_repetition": [
+        {
+          "n": 100,
+          "errors": 0,
+          "min_ms": 0.149,
+          "p50_ms": 0.242,
+          "p95_ms": 1.202,
+          "p99_ms": 1.551,
+          "max_ms": 1.572,
+          "mean_ms": 0.384
+        }
+      ],
+      "p50_des_p50_ms": 0.242,
+      "p95_des_p95_ms": 1.202,
+      "n_par_repetition": 100
+    },
+    "shell_screen_normal": {
+      "par_repetition": [
+        {
+          "n": 100,
+          "errors": 0,
+          "min_ms": 0.122,
+          "p50_ms": 0.22,
+          "p95_ms": 2.026,
+          "p99_ms": 5.993,
+          "max_ms": 6.451,
+          "mean_ms": 0.584
+        }
+      ],
+      "p50_des_p50_ms": 0.22,
+      "p95_des_p95_ms": 2.026,
+      "n_par_repetition": 100
+    },
+    "shell_read_empty": {
+      "par_repetition": [
+        {
+          "n": 100,
+          "errors": 0,
+          "min_ms": 0.083,
+          "p50_ms": 0.119,
+          "p95_ms": 0.226,
+          "p99_ms": 0.297,
+          "max_ms": 1.234,
+          "mean_ms": 0.14
+        }
+      ],
+      "p50_des_p50_ms": 0.119,
+      "p95_des_p95_ms": 0.226,
+      "n_par_repetition": 100
+    },
+    "shell_resize_call": {
+      "par_repetition": [
+        {
+          "n": 50,
+          "errors": 0,
+          "min_ms": 0.088,
+          "p50_ms": 0.136,
+          "p95_ms": 0.278,
+          "p99_ms": 0.582,
+          "max_ms": 0.582,
+          "mean_ms": 0.164,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.136,
+      "p95_des_p95_ms": 0.278,
+      "n_par_repetition": 50
+    },
+    "shell_execute_accept": {
+      "par_repetition": [
+        {
+          "n": 50,
+          "errors": 0,
+          "min_ms": 0.121,
+          "p50_ms": 0.213,
+          "p95_ms": 0.631,
+          "p99_ms": 1.201,
+          "max_ms": 1.201,
+          "mean_ms": 0.273,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.213,
+      "p95_des_p95_ms": 0.631,
+      "n_par_repetition": 50
+    },
+    "shell_execute_until_idle_poll": {
+      "par_repetition": [
+        {
+          "n": 50,
+          "errors": 0,
+          "min_ms": 0.218,
+          "p50_ms": 1.639,
+          "p95_ms": 2.534,
+          "p99_ms": 4.796,
+          "max_ms": 4.796,
+          "mean_ms": 1.678,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 1.639,
+      "p95_des_p95_ms": 2.534,
+      "n_par_repetition": 50
+    },
+    "shell_execute_wait_complete": {
+      "par_repetition": [
+        {
+          "n": 50,
+          "errors": 0,
+          "min_ms": 10.337,
+          "p50_ms": 10.513,
+          "p95_ms": 10.839,
+          "p99_ms": 12.91,
+          "max_ms": 12.91,
+          "mean_ms": 10.595,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 10.513,
+      "p95_des_p95_ms": 10.839,
+      "n_par_repetition": 50
+    },
+    "shell_read_available_from_zero": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.502,
+          "p50_ms": 0.724,
+          "p95_ms": 1.015,
+          "p99_ms": 1.251,
+          "max_ms": 1.251,
+          "mean_ms": 0.737,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.724,
+      "p95_des_p95_ms": 1.015,
+      "n_par_repetition": 30
+    },
+    "shell_read_wait_new_output_total": {
+      "par_repetition": [
+        {
+          "n": 10,
+          "errors": 0,
+          "min_ms": 0.199,
+          "p50_ms": 0.277,
+          "p95_ms": 10.536,
+          "p99_ms": 10.536,
+          "max_ms": 10.536,
+          "mean_ms": 2.336,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.277,
+      "p95_des_p95_ms": 10.536,
+      "n_par_repetition": 10
+    },
+    "shell_status_busy": {
+      "par_repetition": [
+        {
+          "n": 50,
+          "errors": 0,
+          "min_ms": 0.106,
+          "p50_ms": 0.157,
+          "p95_ms": 0.257,
+          "p99_ms": 0.314,
+          "max_ms": 0.314,
+          "mean_ms": 0.175,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.157,
+      "p95_des_p95_ms": 0.257,
+      "n_par_repetition": 50
+    },
+    "shell_status_busy_foreground": "bash",
+    "shell_interrupt_call": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.235,
+          "p50_ms": 0.35,
+          "p95_ms": 1.868,
+          "p99_ms": 4.195,
+          "max_ms": 4.195,
+          "mean_ms": 0.59,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.35,
+      "p95_des_p95_ms": 1.868,
+      "n_par_repetition": 30
+    },
+    "shell_interrupt_until_idle": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 1.602,
+          "p50_ms": 1.83,
+          "p95_ms": 4.879,
+          "p99_ms": 8.702,
+          "max_ms": 8.702,
+          "mean_ms": 2.224,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 1.83,
+      "p95_des_p95_ms": 4.879,
+      "n_par_repetition": 30
+    },
+    "shell_resize_until_screen": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.11,
+          "p50_ms": 0.176,
+          "p95_ms": 0.819,
+          "p99_ms": 1.317,
+          "max_ms": 1.317,
+          "mean_ms": 0.254,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.176,
+      "p95_des_p95_ms": 0.819,
+      "n_par_repetition": 30
+    },
+    "shell_write_call_repl": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.191,
+          "p50_ms": 0.287,
+          "p95_ms": 1.087,
+          "p99_ms": 2.931,
+          "max_ms": 2.931,
+          "mean_ms": 0.416,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.287,
+      "p95_des_p95_ms": 1.087,
+      "n_par_repetition": 30
+    },
+    "shell_write_until_visible_repl": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 10.372,
+          "p50_ms": 10.556,
+          "p95_ms": 11.445,
+          "p99_ms": 14.005,
+          "max_ms": 14.005,
+          "mean_ms": 10.759,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 10.556,
+      "p95_des_p95_ms": 11.445,
+      "n_par_repetition": 30
+    },
+    "shell_screen_alternate": {
+      "par_repetition": [
+        {
+          "n": 50,
+          "errors": 0,
+          "min_ms": 0.125,
+          "p50_ms": 0.202,
+          "p95_ms": 0.368,
+          "p99_ms": 0.468,
+          "max_ms": 0.468,
+          "mean_ms": 0.221,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.202,
+      "p95_des_p95_ms": 0.368,
+      "n_par_repetition": 50
+    },
+    "shell_close_call": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.17,
+          "p50_ms": 0.26,
+          "p95_ms": 1.409,
+          "p99_ms": 1.605,
+          "max_ms": 1.605,
+          "mean_ms": 0.378,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.26,
+      "p95_des_p95_ms": 1.409,
+      "n_par_repetition": 30
+    },
+    "shell_close_until_unlisted": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.126,
+          "p50_ms": 0.212,
+          "p95_ms": 0.576,
+          "p99_ms": 0.585,
+          "max_ms": 0.585,
+          "mean_ms": 0.266,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.212,
+      "p95_des_p95_ms": 0.576,
+      "n_par_repetition": 30
+    }
+  },
+  "micro_couches": {
+    "ipc_socket_direct_status": {
+      "n": 200,
+      "errors": 0,
+      "min_ms": 0.062,
+      "p50_ms": 0.093,
+      "p95_ms": 0.135,
+      "p99_ms": 0.235,
+      "max_ms": 0.3,
+      "mean_ms": 0.096
+    },
+    "mcp_complet_status": {
+      "n": 200,
+      "errors": 0,
+      "min_ms": 0.109,
+      "p50_ms": 0.152,
+      "p95_ms": 0.207,
+      "p99_ms": 0.258,
+      "max_ms": 0.414,
+      "mean_ms": 0.157
+    },
+    "note": "ne pas soustraire les percentiles : distributions indépendantes ; lire les deux distributions",
+    "noyau_pty_direct": "mesuré séparément par le harness Rust benchmarks/micro (PTY sans MCP)",
+    "json_et_pipes": "mesurés séparément par le harness Rust benchmarks/micro (serde réel)"
+  },
+  "flux": {
+    "1024": {
+      "bytes_utiles": 1131,
+      "attendu_octets_texte": 1024,
+      "premier_octet_ms": 10.583,
+      "reception_integrale_ms": 34.266,
+      "debit_octets_s": 33006,
+      "truncated": false,
+      "classification": "ok",
+      "queue_verifiee": true
+    },
+    "10240": {
+      "bytes_utiles": 10350,
+      "attendu_octets_texte": 10240,
+      "premier_octet_ms": 10.736,
+      "reception_integrale_ms": 34.581,
+      "debit_octets_s": 299299,
+      "truncated": false,
+      "classification": "ok",
+      "queue_verifiee": true
+    },
+    "102400": {
+      "bytes_utiles": 105837,
+      "attendu_octets_texte": 102400,
+      "premier_octet_ms": 0.493,
+      "reception_integrale_ms": 38.809,
+      "debit_octets_s": 2727103,
+      "truncated": false,
+      "classification": "ok",
+      "queue_verifiee": true
+    }
+  },
+  "observation_et_humain": {
+    "observation": {
+      "lecture_incrementale_20_appels": {
+        "json_octets": 9828,
+        "texte_utile_octets": 957
+      },
+      "screen_20_appels": {
+        "json_octets": 12700,
+        "texte_ecran_octets": 1860
+      },
+      "tokens": "non mesurés (aucun tokenizer local identifié) : octets rapportés"
+    },
+    "reprise_humaine": {
+      "prise_human_take_ms": 0.187,
+      "rejet_agent_en_human": {
+        "is_error": true,
+        "code_ok": true,
+        "latence_ms": 0.252
+      },
+      "observation_pendant_human": {
+        "lu": 0,
+        "exemple": ""
+      },
+      "ecriture_humaine_visible_par_agent": true,
+      "blocage_apres_deconnexion_humaine": {
+        "is_error": true,
+        "latence_ms": 0.19
+      },
+      "restitution_human_give_ms": 0.139,
+      "print_x_apres_restitution_contient_42": true,
+      "aucune_ecriture_agent_rejouee": true
+    }
+  },
+  "activite_pression": {
+    "activite": {
+      "1": {
+        "duree_s": 6,
+        "appels_par_agent": {
+          "0": 99
+        },
+        "erreurs": {
+          "0": 0
+        },
+        "latence_execute_wait": {
+          "n": 99,
+          "errors": 0,
+          "min_ms": 10.336,
+          "p50_ms": 10.508,
+          "p95_ms": 10.706,
+          "p99_ms": 11.369,
+          "max_ms": 11.511,
+          "mean_ms": 10.537,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        "debit_total_appels_s": 16.5
+      },
+      "5": {
+        "duree_s": 6,
+        "appels_par_agent": {
+          "0": 99,
+          "1": 99,
+          "2": 99,
+          "3": 99,
+          "4": 99
+        },
+        "erreurs": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "latence_execute_wait": {
+          "n": 495,
+          "errors": 0,
+          "min_ms": 10.242,
+          "p50_ms": 10.453,
+          "p95_ms": 10.773,
+          "p99_ms": 11.284,
+          "max_ms": 11.851,
+          "mean_ms": 10.488
+        },
+        "debit_total_appels_s": 82.5
+      }
+    },
+    "pression": {
+      "producteur_cycles_seq200": 473,
+      "status_autres_sous_pression": {
+        "n": 1344,
+        "errors": 0,
+        "min_ms": 0.146,
+        "p50_ms": 0.292,
+        "p95_ms": 0.653,
+        "p99_ms": 1.564,
+        "max_ms": 2.632,
+        "mean_ms": 0.345
+      }
+    }
+  },
+  "ressources": {
+    "base_service_seul": {
+      "groupes": {
+        "service": {
+          "processus_max": 1,
+          "pss_mib_median": 0.66,
+          "pss_mib_pic_echantillonne": 0.66,
+          "pics_par_pid_mib": {
+            "357484": 0.66
+          },
+          "rss_mib_median": 2.754,
+          "prive_mib_median": 0.551,
+          "fds_median": 4.0,
+          "threads_median": 2.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "adaptateurs": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "shells": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "commandes": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        }
+      },
+      "cpu_pct_un_coeur_par_groupe": {
+        "service": 0.0,
+        "adaptateurs": 0.0,
+        "shells": 0.0,
+        "commandes": 0.0
+      },
+      "total_pss_mib_hors_generateur": 0.66,
+      "echantillons": 26,
+      "intervalle_s": 0.1,
+      "duree_s": 3
+    },
+    "repos_1": {
+      "groupes": {
+        "service": {
+          "processus_max": 1,
+          "pss_mib_median": 0.521,
+          "pss_mib_pic_echantillonne": 0.521,
+          "pics_par_pid_mib": {
+            "357487": 0.521
+          },
+          "rss_mib_median": 2.895,
+          "prive_mib_median": 0.25,
+          "fds_median": 7,
+          "threads_median": 5,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "adaptateurs": {
+          "processus_max": 1,
+          "pss_mib_median": 0.42,
+          "pss_mib_pic_echantillonne": 0.42,
+          "pics_par_pid_mib": {
+            "357489": 0.42
+          },
+          "rss_mib_median": 2.609,
+          "prive_mib_median": 0.152,
+          "fds_median": 5,
+          "threads_median": 1,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "shells": {
+          "processus_max": 1,
+          "pss_mib_median": 0.954,
+          "pss_mib_pic_echantillonne": 0.954,
+          "pics_par_pid_mib": {
+            "357491": 0.954
+          },
+          "rss_mib_median": 4.797,
+          "prive_mib_median": 0.668,
+          "fds_median": 4,
+          "threads_median": 1,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "commandes": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        }
+      },
+      "cpu_pct_un_coeur_par_groupe": {
+        "service": 0.0,
+        "adaptateurs": 0.0,
+        "shells": 0.0,
+        "commandes": 0.0
+      },
+      "total_pss_mib_hors_generateur": 1.895,
+      "echantillons": 23,
+      "intervalle_s": 0.1,
+      "duree_s": 3,
+      "surcout_marginal_par_session_mib": 1.235
+    },
+    "repos_5": {
+      "groupes": {
+        "service": {
+          "processus_max": 1,
+          "pss_mib_median": 0.695,
+          "pss_mib_pic_echantillonne": 0.695,
+          "pics_par_pid_mib": {
+            "357499": 0.695
+          },
+          "rss_mib_median": 3.25,
+          "prive_mib_median": 0.566,
+          "fds_median": 19.0,
+          "threads_median": 17.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "adaptateurs": {
+          "processus_max": 5,
+          "pss_mib_median": 0.263,
+          "pss_mib_pic_echantillonne": 0.28,
+          "pics_par_pid_mib": {
+            "357501": 0.262,
+            "357506": 0.265,
+            "357511": 0.256,
+            "357516": 0.263,
+            "357521": 0.28
+          },
+          "rss_mib_median": 2.621,
+          "prive_mib_median": 0.152,
+          "fds_median": 5.0,
+          "threads_median": 1.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "shells": {
+          "processus_max": 5,
+          "pss_mib_median": 0.839,
+          "pss_mib_pic_echantillonne": 0.86,
+          "pics_par_pid_mib": {
+            "357503": 0.86,
+            "357508": 0.832,
+            "357513": 0.842,
+            "357518": 0.839,
+            "357523": 0.834
+          },
+          "rss_mib_median": 4.805,
+          "prive_mib_median": 0.648,
+          "fds_median": 6.0,
+          "threads_median": 1.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "commandes": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        }
+      },
+      "cpu_pct_un_coeur_par_groupe": {
+        "service": 0.33,
+        "adaptateurs": 0.0,
+        "shells": 0.0,
+        "commandes": 0.0
+      },
+      "total_pss_mib_hors_generateur": 1.797,
+      "echantillons": 16,
+      "intervalle_s": 0.1,
+      "duree_s": 3,
+      "surcout_marginal_par_session_mib": 0.227
+    },
+    "activite_1": {
+      "groupes": {
+        "service": {
+          "processus_max": 1,
+          "pss_mib_median": 0.616,
+          "pss_mib_pic_echantillonne": 0.675,
+          "pics_par_pid_mib": {
+            "357527": 0.675
+          },
+          "rss_mib_median": 3.008,
+          "prive_mib_median": 0.328,
+          "fds_median": 7.0,
+          "threads_median": 5.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "adaptateurs": {
+          "processus_max": 1,
+          "pss_mib_median": 0.435,
+          "pss_mib_pic_echantillonne": 0.438,
+          "pics_par_pid_mib": {
+            "357529": 0.438
+          },
+          "rss_mib_median": 2.645,
+          "prive_mib_median": 0.148,
+          "fds_median": 6.0,
+          "threads_median": 1.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "shells": {
+          "processus_max": 1,
+          "pss_mib_median": 0.982,
+          "pss_mib_pic_echantillonne": 0.982,
+          "pics_par_pid_mib": {
+            "357531": 0.982
+          },
+          "rss_mib_median": 4.844,
+          "prive_mib_median": 0.688,
+          "fds_median": 4.0,
+          "threads_median": 1.0,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "commandes": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        }
+      },
+      "cpu_pct_un_coeur_par_groupe": {
+        "service": 2.67,
+        "adaptateurs": 1.0,
+        "shells": 8.0,
+        "commandes": 0.0
+      },
+      "total_pss_mib_hors_generateur": 2.033,
+      "echantillons": 22,
+      "intervalle_s": 0.1,
+      "duree_s": 3
+    },
+    "activite_5": {
+      "groupes": {
+        "service": {
+          "processus_max": 1,
+          "pss_mib_median": 0.92,
+          "pss_mib_pic_echantillonne": 1.115,
+          "pics_par_pid_mib": {
+            "357826": 1.115
+          },
+          "rss_mib_median": 3.461,
+          "prive_mib_median": 0.809,
+          "fds_median": 19,
+          "threads_median": 17,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "adaptateurs": {
+          "processus_max": 5,
+          "pss_mib_median": 0.27,
+          "pss_mib_pic_echantillonne": 0.298,
+          "pics_par_pid_mib": {
+            "357828": 0.265,
+            "357834": 0.27,
+            "357843": 0.274,
+            "357854": 0.271,
+            "357864": 0.298
+          },
+          "rss_mib_median": 2.625,
+          "prive_mib_median": 0.16,
+          "fds_median": 6,
+          "threads_median": 1,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "shells": {
+          "processus_max": 5,
+          "pss_mib_median": 0.842,
+          "pss_mib_pic_echantillonne": 0.872,
+          "pics_par_pid_mib": {
+            "357830": 0.842,
+            "357837": 0.838,
+            "357846": 0.872,
+            "357857": 0.841,
+            "357870": 0.842
+          },
+          "rss_mib_median": 4.809,
+          "prive_mib_median": 0.652,
+          "fds_median": 6,
+          "threads_median": 1,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        },
+        "commandes": {
+          "processus_max": 0,
+          "pss_mib_median": null,
+          "pss_mib_pic_echantillonne": null,
+          "pics_par_pid_mib": {},
+          "rss_mib_median": null,
+          "prive_mib_median": null,
+          "fds_median": null,
+          "threads_median": null,
+          "note": "pic = maximum échantillonné (100 ms), pas un vrai maximum noyau"
+        }
+      },
+      "cpu_pct_un_coeur_par_groupe": {
+        "service": 8.67,
+        "adaptateurs": 3.0,
+        "shells": 28.0,
+        "commandes": 0.0
+      },
+      "total_pss_mib_hors_generateur": 2.032,
+      "echantillons": 11,
+      "intervalle_s": 0.1,
+      "duree_s": 3
+    },
+    "cgroup_v2": {
+      "chemin": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/ptyxis-spawn-3de7a82d-1a5c-4995-a4a5-efbd29764160.scope",
+      "memory_current_octets": 402419712,
+      "note": "cgroup du processus de mesure (inclut le générateur), pas un cgroup dédié shell-mcp"
+    }
+  }
+}

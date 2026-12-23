@@ -1,0 +1,9 @@
+t_s,phase,cycle,service_pss_mib,shells_pss_mib,shells,fds_total,threads_total,zombies
+0.1,charge,1,0.623,1.075,1,11,6,0
+30.2,charge,133,0.805,1.174,1,11,6,0
+60.4,charge,260,0.816,1.187,1,11,6,0
+90.5,charge,390,0.827,1.183,1,11,6,0
+120.5,charge,522,0.82,1.173,1,11,6,0
+150.8,charge,655,0.825,1.181,1,11,6,0
+180.2,fin_charge,784,0.839,1.228,1,11,6,0
+210.2,apres_repos,784,0.838,0.0,0,6,3,0

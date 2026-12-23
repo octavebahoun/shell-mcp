@@ -1,0 +1,45 @@
+{
+  "reproduction": "20 cycles shell_open + echo + shell_close sur un service frais, mesure /proc après 1 s",
+  "avant": {
+    "threads_service": 3,
+    "enfants": 0,
+    "zombies": 0,
+    "fds": 6,
+    "pss_mib": 0.43
+  },
+  "apres_20_cycles": {
+    "threads_service": 23,
+    "enfants": 20,
+    "zombies": 20,
+    "fds": 6,
+    "pss_mib": 1.34
+  },
+  "conclusion": "+1 thread et +1 zombie par session fermée ; fds stables ; PSS croissante (~45 Kio/session fermée)",
+  "causes_probables_dans_le_code": [
+    "le thread d'écriture détient un Arc<Session> alors que Session possède l'émetteur du canal qu'il attend : auto-référence, il ne se termine jamais",
+    "le service ne récolte jamais ses enfants Bash (aucun waitpid/SIGCHLD) : un zombie par Bash fermé"
+  ],
+  "campagne_30_min": "service PSS 0,49 -> 26,72 Mio, threads 8 -> 6150, zombies jusqu'à 3073 (voir stability.csv)",
+  "apres_correction": {
+    "modifications": [
+      "spawn_writer reçoit Arc::downgrade (Weak) au lieu d'un Arc fort",
+      "service : signal(SIGCHLD, SIG_IGN) (récolte noyau automatique), enfant PTY : retour à SIG_DFL avant exec de Bash"
+    ],
+    "reproduction_50_cycles": {
+      "avant_threads": 3,
+      "apres_threads": 3,
+      "enfants": 0,
+      "zombies": 0,
+      "fds": 6,
+      "pss_mib": "0,53 -> 0,74"
+    },
+    "stabilite_180s_784_cycles": {
+      "fichier": "stability-apres.csv",
+      "zombies_max": 0,
+      "threads": "6 -> 3",
+      "pss_mib": "0,62 -> 0,84"
+    },
+    "regression_latences": "aucune (shell_status p50 0,172 -> 0,145 ms ; shell_execute complet 10,48 -> 10,52 ms, dans le bruit)",
+    "gates": "cargo fmt --check, clippy -D warnings, cargo test (3 unitaires + 3 e2e) verts après correction"
+  }
+}
