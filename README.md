@@ -94,7 +94,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Le test d'intégration démarre le vrai service et un vrai adaptateur MCP sur stdio, puis vérifie : découverte des 10 outils, persistance (`cd /tmp && export DEMO=42`), dimensions (`stty size` = `40 120`), `false` → code 1, `sleep 30` en cours + Ctrl+C, isolation entre deux agents, scénario Python avec reprise humaine, dépassement du tampon (`truncated`), et fermeture sans zombies (le service ferme ses sessions et les processus sont reapés par init).
+Le test d'intégration démarre le vrai service et un vrai adaptateur MCP sur stdio, puis vérifie : découverte des 11 outils, persistance (`cd /tmp && export DEMO=42`), dimensions (`stty size` = `40 120`), `false` → code 1, `sleep 30` en cours + Ctrl+C, isolation entre deux agents, scénario Python avec reprise humaine, dépassement du tampon (`truncated`), et fermeture sans zombies (le service ferme ses sessions et les processus sont reapés par init).
 
 Profilage reproductible (release, 1 puis 5 sessions, au repos et en activité ; RAM/CPU par processus, latences p50/p95 des appels hors LLM) :
 
@@ -102,7 +102,7 @@ Profilage reproductible (release, 1 puis 5 sessions, au repos et en activité ; 
 scripts/profile.sh
 ```
 
-Résultats réels mesurés sur la machine de développement (Ubuntu, noyau 7.0, x86_64, binaire release) : service ≈ 3,0 Mo RSS au repos comme en charge, chaque Bash ≈ 4,9 Mo RSS, latences `shell_status` p50 ≈ 0,2–0,7 ms / p95 ≈ 0,5–5 ms, `shell_execute` court p50 ≈ 10 ms (granularité de scrutation de fin de commande). Aucune estimation : relancez le script pour vos propres chiffres.
+Chiffres mesurés (campagne full, 11 outils) : voir [docs/perfs.md](docs/perfs.md) — latences p50/p95 par outil, débit jusqu'à 165 appels/s à 10 agents, ≈ 1,1 Mio par session, stabilité 30 min sans fuite. Aucune estimation : `sh benchmarks/run.sh` pour vos propres chiffres (détails et limites dans [benchmarks/results/rapport.md](benchmarks/results/rapport.md)).
 
 ## Exemple de configuration MCP
 
