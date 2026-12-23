@@ -64,14 +64,12 @@ struct State {
     /// Vrai dès le premier marqueur du prompt : Bash a fini de démarrer et
     /// aucun marqueur périmé ne peut plus passer pour une fin de commande.
     ready: bool,
-    /// Nonce de l'`execute` en cours (None quand idle).
-    armed: Option<u64>,
+    /// Token à usage unique de l'`execute` en cours (None quand idle).
+    armed: Option<String>,
     armed_at: Option<Instant>,
     /// Prompts restants avant complétion : l'amorce (ligne `printf` à part)
     /// produit son propre prompt, ignoré ; le suivant termine la commande.
     need: u8,
-    /// Dernier nonce d'amorce vu passer dans le flux PTY.
-    exec_seen: u64,
     last_exit: Option<i64>,
     cwd: Option<String>,
     closed: bool,
@@ -83,6 +81,10 @@ struct State {
 pub struct Session {
     pub id: String,
     pub owner: String,
+    /// Token de session : signe les marqueurs de prompt. N'apparaît jamais
+    /// dans le flux visible (les marqueurs sont interceptés), donc un
+    /// programme distant ne peut pas l'apprendre pour forger une fin.
+    token: String,
     pty: Pty,
     ring: Mutex<Ring>,
     term: Mutex<Term>,
@@ -94,7 +96,6 @@ pub struct Session {
 pub struct Service {
     sessions: Mutex<HashMap<String, Arc<Session>>>,
     counter: AtomicU64,
-    exec_seq: AtomicU64,
     ring_bytes: usize,
     ttl: Duration,
 }
@@ -150,7 +151,6 @@ impl Service {
         Self {
             sessions: Mutex::new(HashMap::new()),
             counter: AtomicU64::new(0),
-            exec_seq: AtomicU64::new(0),
             ring_bytes,
             ttl: Duration::from_secs(ttl_secs),
         }
@@ -205,12 +205,14 @@ impl Service {
         }
         let n = self.counter.fetch_add(1, Ordering::SeqCst);
         let id = format!("s-{}-{}-{}", std::process::id(), n, random_hex(6));
-        let pty = spawn_bash(&cwd, rows as u16, cols as u16, &id)
+        let token = random_hex(16);
+        let pty = spawn_bash(&cwd, rows as u16, cols as u16, &id, &token)
             .map_err(|e| ApiError::new("PTY_SPAWN_FAILED", e.to_string()))?;
         let (tx, rx) = channel::<Queued>();
         let session = Arc::new(Session {
             id: id.clone(),
             owner: caller.agent_id.clone(),
+            token,
             pty,
             ring: Mutex::new(Ring::new(self.ring_bytes)),
             term: Mutex::new(Term::new(rows, cols)),
@@ -221,7 +223,6 @@ impl Service {
                 armed: None,
                 armed_at: None,
                 need: 0,
-                exec_seen: 0,
                 last_exit: None,
                 cwd: Some(cwd),
                 closed: false,
@@ -329,7 +330,10 @@ impl Service {
             let fg = s.pty.foreground_name().unwrap_or_else(|| "?".into());
             return Err(ApiError::new("SESSION_BUSY", format!("le terminal est occupé par {fg} (lancé hors execute) ; terminez-le (shell_interrupt/shell_kill) ou pilotez-le via shell_write/shell_screen")));
         }
-        let nonce = {
+        // Token frais à chaque commande : même visible dans l'écho de saisie,
+        // il est consommé aussitôt et ne permet pas de forger une autre fin.
+        let amorce = random_hex(8);
+        {
             let mut st = s.state.lock().unwrap();
             if st.closed || !s.pty.alive() {
                 return Err(ApiError::new("SESSION_CLOSED", "session fermée"));
@@ -339,18 +343,16 @@ impl Service {
             }
             st.busy = true;
             st.last_exit = None;
-            let n = self.exec_seq.fetch_add(1, Ordering::SeqCst) + 1;
-            st.armed = Some(n);
+            st.armed = Some(amorce.clone());
             st.armed_at = Some(Instant::now());
             st.need = 0;
-            n
-        };
+        }
         // L'amorce précède la commande dans le même envoi : l'ordre est garanti.
         // \036 = \x1e (interprété par le printf de Bash).
         enqueue(
             &s,
             Queued::Agent(
-                format!("printf '\\036__MCP_EXEC__:{nonce}\\036'\n{command}\n").into_bytes(),
+                format!("printf '\\036__MCP_EXEC__:{amorce}\\036'\n{command}\n").into_bytes(),
             ),
         )?;
         wait_idle(&s, wait_ms);
@@ -709,16 +711,16 @@ fn spawn_reader(s: Arc<Session>) {
                                 let inner =
                                     String::from_utf8_lossy(&hold[pos + sent_len..end])
                                         .into_owned();
-                                if is_exec {
-                                    if let Ok(n) = inner.parse::<u64>() {
-                                        let mut st = s.state.lock().unwrap();
-                                        st.exec_seen = n;
-                                        if st.armed == Some(n) {
-                                            st.need = 2;
-                                        }
-                                    }
-                                } else if let Some((code, cwd)) = inner.split_once(':') {
-                                    on_prompt_marker(&s, code, cwd);
+                                let accepted = if is_exec {
+                                    accept_exec(&s, &inner)
+                                } else {
+                                    accept_prompt(&s, &inner)
+                                };
+                                if !accepted {
+                                    // Marqueur forgé ou malformé : rendu visible
+                                    // tel quel, jamais interprété.
+                                    let raw = hold[pos..=end].to_vec();
+                                    emit(&s, &raw);
                                 }
                                 hold.drain(..=end);
                             }
@@ -775,6 +777,31 @@ fn find_marker(hay: &[u8]) -> Option<(usize, bool)> {
         (None, Some(b)) => Some((b, true)),
         (None, None) => None,
     }
+}
+/// Amorce d'execute : prise en compte seulement si le token à usage unique
+/// correspond à la commande armée. Rend faux si forgé ou malformé.
+fn accept_exec(s: &Session, inner: &str) -> bool {
+    let mut st = s.state.lock().unwrap();
+    if st.armed.as_deref() != Some(inner) {
+        return false;
+    }
+    st.need = 2;
+    true
+}
+/// Prompt : le token de session est vérifié avant toute mise à jour.
+/// Rend faux si forgé ou malformé.
+fn accept_prompt(s: &Session, inner: &str) -> bool {
+    let Some((token, rest)) = inner.split_once(':') else {
+        return false;
+    };
+    let Some((code, cwd)) = rest.split_once(':') else {
+        return false;
+    };
+    if token != s.token {
+        return false;
+    }
+    on_prompt_marker(s, code, cwd);
+    true
 }
 /// Un prompt Bash vient de s'afficher : met à jour la session. L'amorce produit
 /// son propre prompt (ignoré) ; le suivant termine la commande. Un marqueur

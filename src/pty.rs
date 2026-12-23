@@ -1,4 +1,5 @@
 use std::ffi::CString;
+use std::io::Write;
 use std::os::unix::io::RawFd;
 use std::path::PathBuf;
 
@@ -12,12 +13,30 @@ pub struct Pty {
 /// L'intégration shell émet, avant chaque prompt, le marqueur
 /// `\x1e__MCP__:<code>:<cwd>\x1e` via PROMPT_COMMAND : c'est lui, et lui seul,
 /// qui signale la fin d'une commande et son code de sortie.
-pub fn spawn_bash(cwd: &str, rows: u16, cols: u16, id: &str) -> std::io::Result<Pty> {
+pub fn spawn_bash(
+    cwd: &str,
+    rows: u16,
+    cols: u16,
+    id: &str,
+    token: &str,
+) -> std::io::Result<Pty> {
     let rcfile =
         std::env::temp_dir().join(format!("shell-mcp-rc-{}-{}.sh", std::process::id(), id));
-    let rc = " __shell_mcp_prompt(){ local ec=$?; printf '\\036__MCP__:%s:%s\\036' \"$ec\" \"$PWD\"; }\n\
-              PROMPT_COMMAND=__shell_mcp_prompt\nPS1='$ '\n";
-    std::fs::write(&rcfile, rc)?;
+    // Le token signe les marqueurs : une sortie malveillante (ssh distant…),
+    // qui l'ignore, ne peut pas forger une fin de commande.
+    let rc = format!(
+        " __shell_mcp_prompt(){{ local ec=$?; printf '\\036__MCP__:{token}:%s:%s\\036' \"$ec\" \"$PWD\"; }}\n\
+         PROMPT_COMMAND=__shell_mcp_prompt\nPS1='$ '\n"
+    );
+    // 0600 : le token n'est lisible que par cet utilisateur.
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&rcfile)?
+        .write_all(rc.as_bytes())?;
     unsafe {
         let mut ws: libc::winsize = std::mem::zeroed();
         ws.ws_row = rows;
