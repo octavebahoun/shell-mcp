@@ -61,6 +61,17 @@ impl Mcp {
         assert_ne!(r["result"]["isError"], true, "{tool} a échoué: {r}");
         r["result"]["structuredContent"].clone()
     }
+    fn wait_idle(&mut self, id: &str, timeout: Duration) {
+        let deadline = Instant::now() + timeout;
+        loop {
+            let st = self.ok("shell_status", json!({"id": id}));
+            if st["state"] != "busy" {
+                return;
+            }
+            assert!(Instant::now() < deadline, "toujours busy: {st}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
     fn read_until(
         &mut self,
         id: &str,
@@ -332,15 +343,7 @@ fn kill_stops_sigint_ignoring_process_keeps_bash() {
     assert_eq!(r["killed"], true, "{r}");
     assert_eq!(r["foreground"], "sleep", "{r}");
     // Attend le retour du prompt (le marqueur libère busy).
-    let deadline = Instant::now() + Duration::from_secs(5);
-    loop {
-        let st = a.ok("shell_status", json!({"id": id}));
-        if st["state"] != "busy" {
-            break;
-        }
-        assert!(Instant::now() < deadline, "toujours busy après kill: {st}");
-        std::thread::sleep(Duration::from_millis(50));
-    }
+    a.wait_idle(&id, Duration::from_secs(5));
     a.ok(
         "shell_execute",
         json!({"id": id, "command": "echo apres-kill", "wait_ms": 3000}),
@@ -359,10 +362,17 @@ fn ring_overflow_reports_truncation() {
     let mut a = Mcp::spawn(bin, &dir, "agent-ring");
     let opened = a.ok("shell_open", json!({"cwd": "/tmp"}));
     let id = opened["session_id"].as_str().unwrap().to_string();
+    let mut cursor = opened["cursor"].as_u64().unwrap();
+    // Attend le premier prompt : sans ça, son marqueur peut arriver après
+    // busy=true et simuler une fin de commande prématurée (flake).
+    a.read_until(&id, &mut cursor, "$", Duration::from_secs(10));
     a.ok(
         "shell_execute",
         json!({"id": id, "command": "seq 1 2000", "wait_ms": 5000}),
     );
+    // Ne lit qu'une fois toute la sortie arrivée (~8,9 Kio > anneau 4 Kio) :
+    // sinon, sous charge, le wait_ms expire et truncated vaut false.
+    a.wait_idle(&id, Duration::from_secs(15));
     let r = a.ok(
         "shell_read",
         json!({"id": id, "cursor": 0, "max_bytes": 4096}),
