@@ -240,8 +240,16 @@ fn mcp_persistence_isolation_human_python() {
         json!({"id": id, "command": "sleep 30", "wait_ms": 200}),
     );
     assert_eq!(r["state"], "running");
-    let st = a.ok("shell_status", json!({"id": id}));
-    assert_eq!(st["foreground"], "sleep", "{st}");
+    // Attente active : sous charge, le fork peut dépasser le wait_ms.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let st = a.ok("shell_status", json!({"id": id}));
+        if st["foreground"] == "sleep" {
+            break;
+        }
+        assert!(Instant::now() < deadline, "sleep jamais au premier plan: {st}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let busy = a.call(
         "shell_execute",
         json!({"id": id, "command": "echo interdit", "wait_ms": 100}),
@@ -268,14 +276,17 @@ fn mcp_persistence_isolation_human_python() {
 
     // Scénario Python avec reprise humaine
     a.ok("shell_write", json!({"id": id, "text": "python3 -q\n"}));
-    std::thread::sleep(Duration::from_millis(600));
-    let scr = a.ok("shell_screen", json!({"id": id}));
-    assert!(
-        scr["screen"].as_str().unwrap().contains(">>>")
-            || scr["screen"].as_str().unwrap().contains("python"),
-        "{}",
-        scr["screen"]
-    );
+    // Attente active : le démarrage Python dépasse 600 ms sous charge.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let scr = a.ok("shell_screen", json!({"id": id}));
+        let screen = scr["screen"].as_str().unwrap().to_string();
+        if screen.contains(">>>") || screen.contains("python") {
+            break;
+        }
+        assert!(Instant::now() < deadline, "REPL jamais prêt: {screen}");
+        std::thread::sleep(Duration::from_millis(100));
+    }
     let mut human = Human::connect(&dir);
     let taken = human.call("human_take", json!({"session_id": id}));
     assert_eq!(taken["ok"], true, "{taken}");
@@ -355,6 +366,72 @@ fn kill_stops_sigint_ignoring_process_keeps_bash() {
 }
 
 #[test]
+fn open_waits_ready_first_execute_is_fresh() {
+    let bin = env!("CARGO_BIN_EXE_shell-mcp");
+    let dir = runtime("ready");
+    let svc = start_service(bin, &dir, &[]);
+    let mut a = Mcp::spawn(bin, &dir, "agent-ready");
+    // `false` vaut 1 ; sans attente du premier prompt, le marqueur initial
+    // (code 0) peut passer pour la fin de la commande et rendre 0.
+    for _ in 0..10 {
+        let opened = a.ok("shell_open", json!({"cwd": "/tmp"}));
+        let id = opened["session_id"].as_str().unwrap().to_string();
+        let r = a.ok(
+            "shell_execute",
+            json!({"id": id, "command": "false", "wait_ms": 5000}),
+        );
+        assert_eq!(r["exit_code"], 1, "{r}");
+        a.ok("shell_close", json!({"id": id}));
+    }
+    drop(svc);
+}
+
+#[test]
+fn execute_refuses_write_launched_program() {
+    let bin = env!("CARGO_BIN_EXE_shell-mcp");
+    let dir = runtime("fg-guard");
+    let svc = start_service(bin, &dir, &[]);
+    let mut a = Mcp::spawn(bin, &dir, "agent-fg");
+    let opened = a.ok("shell_open", json!({"cwd": "/tmp"}));
+    let id = opened["session_id"].as_str().unwrap().to_string();
+    let mut cursor = opened["cursor"].as_u64().unwrap();
+    a.read_until(&id, &mut cursor, "$", Duration::from_secs(10));
+    // Programme lancé hors execute : execute doit refuser, pas s'attribuer
+    // le marqueur de fin du sleep.
+    a.ok("shell_write", json!({"id": id, "text": "sleep 30\n"}));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let st = a.ok("shell_status", json!({"id": id}));
+        if st["foreground"] == "sleep" {
+            break;
+        }
+        assert!(Instant::now() < deadline, "sleep jamais au premier plan: {st}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let busy = a.call("shell_execute", json!({"id": id, "command": "echo x", "wait_ms": 100}));
+    assert_eq!(busy["result"]["isError"], true, "{busy}");
+    assert!(
+        busy["result"]["content"][0]["text"].as_str().unwrap().contains("SESSION_BUSY"),
+        "{busy}"
+    );
+    a.ok("shell_kill", json!({"id": id}));
+    a.wait_idle(&id, Duration::from_secs(5));
+    let r = a.ok("shell_execute", json!({"id": id, "command": "echo ok", "wait_ms": 5000}));
+    assert_eq!(r["exit_code"], 0, "{r}");
+    // REPL : execute refuse aussi (et ne coince plus busy à jamais).
+    a.ok("shell_write", json!({"id": id, "text": "python3 -q\n"}));
+    a.read_until(&id, &mut cursor, ">>>", Duration::from_secs(10));
+    let busy = a.call("shell_execute", json!({"id": id, "command": "echo x", "wait_ms": 100}));
+    assert_eq!(busy["result"]["isError"], true, "{busy}");
+    a.ok("shell_write", json!({"id": id, "keys": "CtrlD"}));
+    a.read_until(&id, &mut cursor, "$", Duration::from_secs(10));
+    let r = a.ok("shell_execute", json!({"id": id, "command": "echo ok2", "wait_ms": 5000}));
+    assert_eq!(r["exit_code"], 0, "{r}");
+    a.ok("shell_close", json!({"id": id}));
+    drop(svc);
+}
+
+#[test]
 fn ring_overflow_reports_truncation() {
     let bin = env!("CARGO_BIN_EXE_shell-mcp");
     let dir = runtime("ring");
@@ -406,9 +483,20 @@ fn vim_alternate_screen() {
     let mut cursor = opened["cursor"].as_u64().unwrap();
     a.read_until(&id, &mut cursor, "$", Duration::from_secs(5));
     a.ok("shell_write", json!({"id": id, "text": "vim -Nu NONE\n"}));
-    std::thread::sleep(Duration::from_millis(1200));
-    let scr = a.ok("shell_screen", json!({"id": id}));
-    assert_eq!(scr["screen_mode"], "alternate", "{}", scr["screen"]);
+    // Attente active : le démarrage Vim dépasse 1200 ms sous charge.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let scr = a.ok("shell_screen", json!({"id": id}));
+        if scr["screen_mode"] == "alternate" {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "écran alternatif jamais atteint: {}",
+            scr["screen"]
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
     a.ok("shell_write", json!({"id": id, "keys": "Esc"}));
     a.ok("shell_write", json!({"id": id, "text": ":q!\n"}));
     std::thread::sleep(Duration::from_millis(600));

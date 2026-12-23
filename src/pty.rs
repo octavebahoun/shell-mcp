@@ -151,6 +151,18 @@ impl Pty {
             Ok(true)
         }
     }
+    /// Vrai si Bash lui-même occupe le premier plan (terminal libre pour `execute`).
+    /// En cas de doute (premier plan illisible), rend vrai : le refus d'`execute`
+    /// reste un garde-fou, pas un verrou.
+    pub fn bash_is_foreground(&self) -> bool {
+        unsafe {
+            let fg = libc::tcgetpgrp(self.master);
+            if fg <= 0 {
+                return true;
+            }
+            fg == libc::getpgid(self.pid)
+        }
+    }
     pub fn cwd(&self) -> Option<String> {
         std::fs::read_link(format!("/proc/{}/cwd", self.pid))
             .ok()

@@ -341,6 +341,14 @@ def latency_suite(mode):
         time.sleep(0.05)
     out["shell_read_wait_new_output_total"] = stats(waits)
     wait_idle(m, sid)
+    # Quiescence : le dernier sous-shell a pu finir après son output.
+    deadline = time.time() + 10
+    while True:
+        if m.call_ok("shell_status", {"id": sid}).get("foreground") == "bash":
+            break
+        if time.time() > deadline:
+            raise RuntimeError("premier plan jamais rendu à Bash")
+        time.sleep(0.02)
     # status pendant un processus
     m.call_ok("shell_execute", {"id": sid, "command": "sleep 10", "wait_ms": 0})
     busy_samples = [m.call("shell_status", {"id": sid})[1] for _ in range(50)]

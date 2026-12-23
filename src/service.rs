@@ -61,6 +61,17 @@ enum Queued {
 struct State {
     mode: Mode,
     busy: bool,
+    /// Vrai dès le premier marqueur du prompt : Bash a fini de démarrer et
+    /// aucun marqueur périmé ne peut plus passer pour une fin de commande.
+    ready: bool,
+    /// Nonce de l'`execute` en cours (None quand idle).
+    armed: Option<u64>,
+    armed_at: Option<Instant>,
+    /// Prompts restants avant complétion : l'amorce (ligne `printf` à part)
+    /// produit son propre prompt, ignoré ; le suivant termine la commande.
+    need: u8,
+    /// Dernier nonce d'amorce vu passer dans le flux PTY.
+    exec_seen: u64,
     last_exit: Option<i64>,
     cwd: Option<String>,
     closed: bool,
@@ -83,6 +94,7 @@ pub struct Session {
 pub struct Service {
     sessions: Mutex<HashMap<String, Arc<Session>>>,
     counter: AtomicU64,
+    exec_seq: AtomicU64,
     ring_bytes: usize,
     ttl: Duration,
 }
@@ -138,6 +150,7 @@ impl Service {
         Self {
             sessions: Mutex::new(HashMap::new()),
             counter: AtomicU64::new(0),
+            exec_seq: AtomicU64::new(0),
             ring_bytes,
             ttl: Duration::from_secs(ttl_secs),
         }
@@ -170,9 +183,11 @@ impl Service {
             if let Some(s) = map
                 .values()
                 .find(|s| s.owner == caller.agent_id && !s.state.lock().unwrap().closed)
+                .cloned()
             {
+                wait_session_ready(&s)?;
                 return Ok(
-                    json!({"session_id": s.id, "state": state_name(s), "cursor": s.ring.lock().unwrap().end(),
+                    json!({"session_id": s.id, "state": state_name(&s), "cursor": s.ring.lock().unwrap().end(),
                                  "control_mode": s.state.lock().unwrap().mode.as_str()}),
                 );
             }
@@ -202,6 +217,11 @@ impl Service {
             state: Mutex::new(State {
                 mode: Mode::Agent,
                 busy: false,
+                ready: false,
+                armed: None,
+                armed_at: None,
+                need: 0,
+                exec_seen: 0,
                 last_exit: None,
                 cwd: Some(cwd),
                 closed: false,
@@ -215,7 +235,15 @@ impl Service {
         spawn_writer(Arc::downgrade(&session), rx);
         spawn_reader(session.clone());
         let cursor = session.ring.lock().unwrap().end();
-        self.sessions.lock().unwrap().insert(id.clone(), session);
+        self.sessions.lock().unwrap().insert(id.clone(), session.clone());
+        // Bloque jusqu'au premier prompt : rend un `execute` immédiat déterministe
+        // (sans ça, le marqueur initial peut passer pour la fin de la commande).
+        if let Err(e) = wait_session_ready(&session) {
+            session.state.lock().unwrap().closed = true;
+            session.pty.hangup();
+            self.sessions.lock().unwrap().remove(&id);
+            return Err(e);
+        }
         Ok(json!({"session_id": id, "state": "idle", "cursor": cursor, "control_mode": "AGENT"}))
     }
 
@@ -285,6 +313,23 @@ impl Service {
         let s = self.get(caller, id)?;
         require_agent_control(&s)?;
         {
+            let st = s.state.lock().unwrap();
+            if st.closed || !s.pty.alive() {
+                return Err(ApiError::new("SESSION_CLOSED", "session fermée"));
+            }
+            if st.busy {
+                return Err(ApiError::new("SESSION_BUSY", "le terminal est occupé (programme interactif ou commande en cours); utilisez shell_write/shell_screen"));
+            }
+        }
+        // Un programme lancé via shell_write n'arme pas busy : on attend que le
+        // premier plan revienne à Bash (un sous-shell transitoire part en ms,
+        // marge large pour les machines chargées), sinon on refuse AVANT
+        // d'enfiler quoi que ce soit (pas d'octets dans Vim).
+        if !settle_foreground(&s, Duration::from_millis(2000)) {
+            let fg = s.pty.foreground_name().unwrap_or_else(|| "?".into());
+            return Err(ApiError::new("SESSION_BUSY", format!("le terminal est occupé par {fg} (lancé hors execute) ; terminez-le (shell_interrupt/shell_kill) ou pilotez-le via shell_write/shell_screen")));
+        }
+        let nonce = {
             let mut st = s.state.lock().unwrap();
             if st.closed || !s.pty.alive() {
                 return Err(ApiError::new("SESSION_CLOSED", "session fermée"));
@@ -294,8 +339,20 @@ impl Service {
             }
             st.busy = true;
             st.last_exit = None;
-        }
-        enqueue(&s, Queued::Agent(format!("{command}\n").into_bytes()))?;
+            let n = self.exec_seq.fetch_add(1, Ordering::SeqCst) + 1;
+            st.armed = Some(n);
+            st.armed_at = Some(Instant::now());
+            st.need = 0;
+            n
+        };
+        // L'amorce précède la commande dans le même envoi : l'ordre est garanti.
+        // \036 = \x1e (interprété par le printf de Bash).
+        enqueue(
+            &s,
+            Queued::Agent(
+                format!("printf '\\036__MCP_EXEC__:{nonce}\\036'\n{command}\n").into_bytes(),
+            ),
+        )?;
         wait_idle(&s, wait_ms);
         let st = s.state.lock().unwrap();
         Ok(
@@ -509,6 +566,44 @@ fn enqueue(s: &Session, q: Queued) -> ApiResult<()> {
         .send(q)
         .map_err(|_| ApiError::new("SESSION_CLOSED", "session fermée"))
 }
+/// Vrai dès que Bash occupe le premier plan (faux après `timeout`).
+fn settle_foreground(s: &Session, timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if s.pty.bash_is_foreground() {
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+/// Attend le premier marqueur du prompt (Bash prêt à recevoir des commandes).
+fn wait_session_ready(s: &Session) -> ApiResult<()> {
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        {
+            let st = s.state.lock().unwrap();
+            if st.ready {
+                return Ok(());
+            }
+            if st.closed || !s.pty.alive() {
+                return Err(ApiError::new(
+                    "PTY_SPAWN_FAILED",
+                    "Bash est mort avant son premier prompt",
+                ));
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err(ApiError::new(
+                "PTY_NOT_READY",
+                "Bash n'a pas affiché son premier prompt en 15 s",
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
 fn wait_idle(s: &Session, wait_ms: u64) {
     let deadline = Instant::now() + Duration::from_millis(wait_ms.min(120_000));
     while Instant::now() < deadline {
@@ -567,6 +662,7 @@ fn spawn_writer(s: std::sync::Weak<Session>, rx: Receiver<Queued>) {
 }
 
 const SENTINEL: &[u8] = b"\x1e__MCP__:";
+const EXEC_SENTINEL: &[u8] = b"\x1e__MCP_EXEC__:";
 
 fn spawn_reader(s: Arc<Session>) {
     let fd = s.pty.master;
@@ -594,29 +690,35 @@ fn spawn_reader(s: Arc<Session>) {
             hold.extend_from_slice(&buf[..n as usize]);
             // Extrait les marqueurs d'intégration shell, émet le reste.
             loop {
-                match find_sub(&hold, SENTINEL) {
-                    Some(pos) => {
+                match find_marker(&hold) {
+                    Some((pos, is_exec)) => {
                         if pos > 0 {
                             emit(&s, &hold[..pos]);
                         }
-                        match hold[pos..]
+                        let sent_len = if is_exec {
+                            EXEC_SENTINEL.len()
+                        } else {
+                            SENTINEL.len()
+                        };
+                        match hold[pos + 1..]
                             .iter()
-                            .position(|&b| b == 0x1e && true)
-                            .and_then(|_| {
-                                hold[pos + 1..]
-                                    .iter()
-                                    .position(|&b| b == 0x1e)
-                                    .map(|e| pos + 1 + e)
-                            }) {
+                            .position(|&b| b == 0x1e)
+                            .map(|e| pos + 1 + e)
+                        {
                             Some(end) => {
                                 let inner =
-                                    String::from_utf8_lossy(&hold[pos + SENTINEL.len()..end])
+                                    String::from_utf8_lossy(&hold[pos + sent_len..end])
                                         .into_owned();
-                                if let Some((code, cwd)) = inner.split_once(':') {
-                                    let mut st = s.state.lock().unwrap();
-                                    st.busy = false;
-                                    st.last_exit = code.parse().ok();
-                                    st.cwd = Some(cwd.to_string());
+                                if is_exec {
+                                    if let Ok(n) = inner.parse::<u64>() {
+                                        let mut st = s.state.lock().unwrap();
+                                        st.exec_seen = n;
+                                        if st.armed == Some(n) {
+                                            st.need = 2;
+                                        }
+                                    }
+                                } else if let Some((code, cwd)) = inner.split_once(':') {
+                                    on_prompt_marker(&s, code, cwd);
                                 }
                                 hold.drain(..=end);
                             }
@@ -629,8 +731,9 @@ fn spawn_reader(s: Arc<Session>) {
                         }
                     }
                     None => {
-                        // Garde un préfixe possible du marqueur en fin de tampon.
-                        let keep = sentinel_prefix_suffix(&hold);
+                        // Garde un préfixe possible de marqueur en fin de tampon.
+                        let keep = sentinel_prefix_suffix(&hold, SENTINEL)
+                            .max(sentinel_prefix_suffix(&hold, EXEC_SENTINEL));
                         let emit_len = hold.len() - keep;
                         if emit_len > 0 {
                             let rest = hold.split_off(emit_len);
@@ -663,10 +766,50 @@ fn emit(s: &Session, bytes: &[u8]) {
 fn find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
-fn sentinel_prefix_suffix(hay: &[u8]) -> usize {
-    let max = SENTINEL.len() - 1;
+/// Position du premier marqueur (prompt ou amorce d'execute), l'amorce
+/// signalée par vrai.
+fn find_marker(hay: &[u8]) -> Option<(usize, bool)> {
+    match (find_sub(hay, SENTINEL), find_sub(hay, EXEC_SENTINEL)) {
+        (Some(a), Some(b)) => Some(if a <= b { (a, false) } else { (b, true) }),
+        (Some(a), None) => Some((a, false)),
+        (None, Some(b)) => Some((b, true)),
+        (None, None) => None,
+    }
+}
+/// Un prompt Bash vient de s'afficher : met à jour la session. L'amorce produit
+/// son propre prompt (ignoré) ; le suivant termine la commande. Un marqueur
+/// périmé (commande lancée via shell_write, amorce jamais vue) rafraîchit
+/// cwd/ready sans libérer busy. Rattrapage : si l'amorce ne paraît jamais
+/// (octets mangés par un programme interactif démarré entre le contrôle et
+/// l'envoi) alors que Bash est seul au premier plan depuis plus de 2 s, on
+/// libère plutôt que de coincer la session.
+fn on_prompt_marker(s: &Session, code: &str, cwd: &str) {
+    let mut st = s.state.lock().unwrap();
+    st.ready = true;
+    st.cwd = Some(cwd.to_string());
+    if st.armed.is_some() && st.need > 0 {
+        st.need -= 1;
+        if st.need == 0 {
+            st.busy = false;
+            st.last_exit = code.parse().ok();
+            st.armed = None;
+        }
+        return;
+    }
+    if st.armed.is_some()
+        && st.need == 0
+        && st.armed_at.is_some_and(|t| t.elapsed() > Duration::from_secs(2))
+        && s.pty.bash_is_foreground()
+    {
+        st.busy = false;
+        st.last_exit = code.parse().ok();
+        st.armed = None;
+    }
+}
+fn sentinel_prefix_suffix(hay: &[u8], needle: &[u8]) -> usize {
+    let max = needle.len() - 1;
     for k in (1..=max.min(hay.len())).rev() {
-        if hay[hay.len() - k..] == SENTINEL[..k] {
+        if hay[hay.len() - k..] == needle[..k] {
             return k;
         }
     }

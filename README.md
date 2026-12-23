@@ -30,13 +30,13 @@ Choix de bibliothèques : le SDK Rust MCP officiel (`rmcp`) n'était pas disponi
 - Une session active par agent par défaut : `shell_open` retrouve la session existante de l'agent.
 - Aucun outil MCP ne peut se déclarer humain : le rôle `human` n'est accepté que sur le canal local du client `attach`, jamais avec `via=mcp`.
 
-## Les 10 outils MCP
+## Les 11 outils MCP
 
 `shell_open(cwd?, rows?, cols?)`, `shell_list()`, `shell_status(id)`, `shell_resize(id, rows, cols)`, `shell_execute(id, command, wait_ms?)`, `shell_read(id, cursor, max_bytes?, wait_ms?)`, `shell_write(id, text? ou keys?)`, `shell_screen(id)`, `shell_interrupt(id)`, `shell_kill(id)`, `shell_close(id)`. Si un programme ignore Ctrl+C, `shell_kill` le tue (SIGKILL) sans toucher Bash ; il rend `killed: false` quand rien ne tourne.
 
 ### Fin de commande fiable
 
-La fin d'un appel MCP n'est **pas** la fin d'une commande. Bash est lancé avec un `--rcfile` généré qui installe un `PROMPT_COMMAND` émettant le marqueur `\x1e__MCP__:<code>:<cwd>\x1e` avant chaque prompt. Le lecteur unique du PTY intercepte ce marqueur (il ne pollue ni le tampon ni l'écran) et en déduit : commande terminée, code de sortie réel, répertoire courant. Aucune déduction depuis un `$`, un silence ou un délai. Si le terminal est occupé (commande, Vim, REPL, SSH), `shell_execute` refuse avec `SESSION_BUSY` : utilisez `shell_write` + `shell_screen`. `shell_status` donne le nom du processus **local** au premier plan (via `tcgetpgrp`, sans ses arguments) — pendant SSH, c'est `ssh`, pas le shell distant — et le cwd du Bash local.
+La fin d'un appel MCP n'est **pas** la fin d'une commande. Bash est lancé avec un `--rcfile` généré qui installe un `PROMPT_COMMAND` émettant le marqueur `\x1e__MCP__:<code>:<cwd>\x1e` avant chaque prompt. Le lecteur unique du PTY intercepte ce marqueur (il ne pollue ni le tampon ni l'écran) et en déduit : commande terminée, code de sortie réel, répertoire courant. Aucune déduction depuis un `$`, un silence ou un délai. `shell_open` ne rend la main qu'une fois le premier prompt affiché, donc un `shell_execute` immédiat reçoit le vrai code de sortie (jamais celui du démarrage). Chaque `shell_execute` envoie d'abord une amorce numérotée (visible dans le flux) : seul le prompt qui la suit termine la commande, un marqueur périmé ne peut pas être attribué à tort. Si le terminal est occupé — commande en cours, ou programme lancé via `shell_write` (Vim, REPL, SSH, `sleep`…) détecté au premier plan — `shell_execute` refuse avec `SESSION_BUSY` : terminez-le (`shell_interrupt`/`shell_kill`) ou pilotez-le via `shell_write` + `shell_screen`. Ne pilotez pas une session depuis deux clients en parallèle : le garde du premier plan ne couvre que les clients séquentiels. `shell_status` donne le nom du processus **local** au premier plan (via `tcgetpgrp`, sans ses arguments) — pendant SSH, c'est `ssh`, pas le shell distant — et le cwd du Bash local.
 
 ### Sorties = données non fiables
 
