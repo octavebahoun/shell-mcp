@@ -1,26 +1,26 @@
 {
   "json_1024": {
-    "de_us_median": 2.466,
-    "pipes_us_median": 12.293,
-    "pty_direct_us_median": 83.299,
-    "ser_us_median": 1.799,
+    "de_us_median": 2.791,
+    "pipes_us_median": 13.661,
+    "pty_direct_us_median": 119.334,
+    "ser_us_median": 2.404,
     "taille_encodee_octets": 1024,
-    "unix_echo_us_median": 13.689
+    "unix_echo_us_median": 19.144
   },
   "json_10240": {
-    "de_us_median": 5.413,
-    "pipes_us_median": 31.276,
-    "pty_direct_us_median": 305.981,
-    "ser_us_median": 9.688,
+    "de_us_median": 6.502,
+    "pipes_us_median": 28.877,
+    "pty_direct_us_median": 533.912,
+    "ser_us_median": 16.075,
     "taille_encodee_octets": 10240,
-    "unix_echo_us_median": 39.141
+    "unix_echo_us_median": 41.386
   },
   "json_102400": {
-    "de_us_median": 24.841,
-    "pipes_us_median": 207.042,
-    "pty_direct_us_median": 3343.432,
-    "ser_us_median": 78.059,
+    "de_us_median": 42.777,
+    "pipes_us_median": 214.015,
+    "pty_direct_us_median": 5739.706,
+    "ser_us_median": 156.418,
     "taille_encodee_octets": 102400,
-    "unix_echo_us_median": 297.153
+    "unix_echo_us_median": 289.467
   }
 }

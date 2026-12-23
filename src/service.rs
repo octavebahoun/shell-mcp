@@ -509,6 +509,34 @@ impl Service {
         s.state.lock().unwrap().subs.push(tx);
         Ok((s, rx))
     }
+    /// Libère les `execute` dont l'amorce n'est jamais partie (lignes jetées
+    /// par un avort readline) : sans marqueur futur, seul le temps peut
+    /// guérir. Ne touche que les sessions au repos (Bash seul au premier
+    /// plan) : une commande en file derrière un programme vivant garde son
+    /// attribution normale.
+    pub fn reap_stale_armed(&self) {
+        let ids: Vec<String> = self.sessions.lock().unwrap().keys().cloned().collect();
+        for id in ids {
+            let Some(s) = self.sessions.lock().unwrap().get(&id).cloned() else {
+                continue;
+            };
+            let stale = {
+                let st = s.state.lock().unwrap();
+                st.armed.is_some()
+                    && st.need == 0
+                    && st.armed_at.is_some_and(|t| t.elapsed() > Duration::from_secs(3))
+            };
+            if stale && s.pty.bash_is_foreground() {
+                // Revérifié sous verrou : une amorce arrivée entre-temps annule tout.
+                let mut st = s.state.lock().unwrap();
+                if st.armed.is_some() && st.need == 0 {
+                    st.busy = false;
+                    st.armed = None;
+                    eprintln!("[shell-mcp] {id}: execute sans amorce depuis 3 s, libération (lignes jetées par un avort ?)");
+                }
+            }
+        }
+    }
     pub fn reap_idle(&self) {
         if self.ttl.is_zero() {
             return;
@@ -884,6 +912,11 @@ pub fn serve() -> std::io::Result<()> {
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(10));
         reaper.reap_idle();
+    });
+    let stale = service.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        stale.reap_stale_armed();
     });
     eprintln!("[shell-mcp] service prêt (socket, aucun port réseau)");
     while !SHUTDOWN.load(Ordering::SeqCst) {
