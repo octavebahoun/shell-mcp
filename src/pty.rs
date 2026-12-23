@@ -129,6 +129,28 @@ impl Pty {
             }
         }
     }
+    /// Envoie SIGKILL au groupe au premier plan. Ne touche jamais Bash :
+    /// si Bash est seul au premier plan (ou si le groupe a déjà disparu),
+    /// ne fait rien et rend `Ok(false)`.
+    pub fn kill_foreground(&self) -> std::io::Result<bool> {
+        unsafe {
+            let fg = libc::tcgetpgrp(self.master);
+            if fg <= 0 {
+                return Ok(false);
+            }
+            if fg == libc::getpgid(self.pid) {
+                return Ok(false);
+            }
+            if libc::killpg(fg, libc::SIGKILL) != 0 {
+                let e = std::io::Error::last_os_error();
+                if e.raw_os_error() == Some(libc::ESRCH) {
+                    return Ok(false); // groupe déjà parti entre les deux appels
+                }
+                return Err(e);
+            }
+            Ok(true)
+        }
+    }
     pub fn cwd(&self) -> Option<String> {
         std::fs::read_link(format!("/proc/{}/cwd", self.pid))
             .ok()

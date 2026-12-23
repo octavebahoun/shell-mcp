@@ -177,7 +177,7 @@ fn mcp_persistence_isolation_human_python() {
     let mut a = Mcp::spawn(bin, &dir, "agent-a");
     let mut b = Mcp::spawn(bin, &dir, "agent-b");
 
-    // Découverte des 10 outils
+    // Découverte des 11 outils
     let tools = a.request("tools/list", json!({}));
     let names: Vec<&str> = tools["result"]["tools"]
         .as_array()
@@ -185,7 +185,7 @@ fn mcp_persistence_isolation_human_python() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names.len(), 10, "{names:?}");
+    assert_eq!(names.len(), 11, "{names:?}");
 
     // Persistance cd/export
     let opened = a.ok("shell_open", json!({"cwd": "/tmp", "rows": 24, "cols": 80}));
@@ -297,6 +297,57 @@ fn mcp_persistence_isolation_human_python() {
 
     a.ok("shell_close", json!({"id": id}));
     b.ok("shell_close", json!({"id": id_b}));
+    drop(svc);
+}
+
+#[test]
+fn kill_stops_sigint_ignoring_process_keeps_bash() {
+    let bin = env!("CARGO_BIN_EXE_shell-mcp");
+    let dir = runtime("kill");
+    let svc = start_service(bin, &dir, &[]);
+    let mut a = Mcp::spawn(bin, &dir, "agent-kill");
+    let opened = a.ok("shell_open", json!({"cwd": "/tmp"}));
+    let id = opened["session_id"].as_str().unwrap().to_string();
+    let mut cursor = opened["cursor"].as_u64().unwrap();
+    a.read_until(&id, &mut cursor, "$", Duration::from_secs(5));
+
+    // À vide : rien à tuer, Bash intact.
+    let r = a.ok("shell_kill", json!({"id": id}));
+    assert_eq!(r["killed"], false, "{r}");
+
+    // Un sleep qui ignore SIGINT survit à Ctrl+C…
+    let r = a.ok(
+        "shell_execute",
+        json!({"id": id, "command": "trap '' INT; sleep 30", "wait_ms": 200}),
+    );
+    assert_eq!(r["state"], "running");
+    a.ok("shell_interrupt", json!({"id": id}));
+    std::thread::sleep(Duration::from_millis(400));
+    let st = a.ok("shell_status", json!({"id": id}));
+    assert_eq!(st["state"], "busy", "{st}");
+    assert_eq!(st["foreground"], "sleep", "{st}");
+
+    // …mais pas à shell_kill, et Bash reprend le travail.
+    let r = a.ok("shell_kill", json!({"id": id}));
+    assert_eq!(r["killed"], true, "{r}");
+    assert_eq!(r["foreground"], "sleep", "{r}");
+    // Attend le retour du prompt (le marqueur libère busy).
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let st = a.ok("shell_status", json!({"id": id}));
+        if st["state"] != "busy" {
+            break;
+        }
+        assert!(Instant::now() < deadline, "toujours busy après kill: {st}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    a.ok(
+        "shell_execute",
+        json!({"id": id, "command": "echo apres-kill", "wait_ms": 3000}),
+    );
+    a.read_until(&id, &mut cursor, "apres-kill", Duration::from_secs(5));
+
+    a.ok("shell_close", json!({"id": id}));
     drop(svc);
 }
 

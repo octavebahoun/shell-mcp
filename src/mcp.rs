@@ -27,6 +27,7 @@ pub fn tools_list() -> Value {
         tool("shell_screen", "Écran visible en texte, curseur, dimensions, mode normal/alternatif. Exemple: {\"id\":\"s-1\"}",
              json!({"id": id}), &["id"]),
         tool("shell_interrupt", "Envoie Ctrl+C dans le PTY sans tuer Bash. Exemple: {\"id\":\"s-1\"}", json!({"id": id}), &["id"]),
+        tool("shell_kill", "Tue (SIGKILL) le processus au premier plan qui ignore Ctrl+C, sans toucher Bash. Rend killed:false si rien ne tourne. Exemple: {\"id\":\"s-1\"}", json!({"id": id}), &["id"]),
         tool("shell_close", "Ferme la session et libère les ressources. Exemple: {\"id\":\"s-1\"}", json!({"id": id}), &["id"]),
     ]})
 }
@@ -76,6 +77,7 @@ fn map_tool(name: &str, args: &Value) -> Option<(&'static str, Value)> {
         ),
         "shell_screen" => ("screen", sid),
         "shell_interrupt" => ("interrupt", sid),
+        "shell_kill" => ("kill", sid),
         "shell_close" => ("close", sid),
         _ => return None,
     })

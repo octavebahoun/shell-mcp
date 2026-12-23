@@ -356,6 +356,25 @@ impl Service {
         Ok(json!({"session_id": s.id, "state": state_name(&s)}))
     }
 
+    pub fn kill(&self, caller: &Caller, id: &str) -> ApiResult<Value> {
+        let s = self.get(caller, id)?;
+        require_agent_control(&s)?;
+        {
+            let st = s.state.lock().unwrap();
+            if st.closed || !s.pty.alive() {
+                return Err(ApiError::new("SESSION_CLOSED", "session fermée"));
+            }
+        }
+        let foreground = s.pty.foreground_name();
+        let killed = s
+            .pty
+            .kill_foreground()
+            .map_err(|e| ApiError::new("KILL_FAILED", e.to_string()))?;
+        touch(&s);
+        Ok(json!({"session_id": s.id, "state": state_name(&s), "killed": killed,
+                  "foreground": foreground.map(Value::from).unwrap_or(Value::Null)}))
+    }
+
     pub fn close(&self, caller: &Caller, id: &str) -> ApiResult<Value> {
         let s = self.get(caller, id)?;
         require_agent_control(&s)?;
@@ -927,6 +946,7 @@ pub fn dispatch(svc: &Service, caller: &Caller, method: &str, p: &Value) -> ApiR
         }
         "screen" => svc.screen(caller, sid()?),
         "interrupt" => svc.interrupt(caller, sid()?),
+        "kill" => svc.kill(caller, sid()?),
         "close" => svc.close(caller, sid()?),
         "human_take" => svc.human_take(caller, sid()?),
         "human_give" => svc.human_give(caller, sid()?),

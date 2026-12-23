@@ -32,7 +32,7 @@ Choix de bibliothèques : le SDK Rust MCP officiel (`rmcp`) n'était pas disponi
 
 ## Les 10 outils MCP
 
-`shell_open(cwd?, rows?, cols?)`, `shell_list()`, `shell_status(id)`, `shell_resize(id, rows, cols)`, `shell_execute(id, command, wait_ms?)`, `shell_read(id, cursor, max_bytes?, wait_ms?)`, `shell_write(id, text? ou keys?)`, `shell_screen(id)`, `shell_interrupt(id)`, `shell_close(id)`.
+`shell_open(cwd?, rows?, cols?)`, `shell_list()`, `shell_status(id)`, `shell_resize(id, rows, cols)`, `shell_execute(id, command, wait_ms?)`, `shell_read(id, cursor, max_bytes?, wait_ms?)`, `shell_write(id, text? ou keys?)`, `shell_screen(id)`, `shell_interrupt(id)`, `shell_kill(id)`, `shell_close(id)`. Si un programme ignore Ctrl+C, `shell_kill` le tue (SIGKILL) sans toucher Bash ; il rend `killed: false` quand rien ne tourne.
 
 ### Fin de commande fiable
 
@@ -47,7 +47,7 @@ Un lecteur unique par PTY alimente un tampon circulaire borné (`SHELL_MCP_RING_
 Dans `attach` : **Ctrl-A t** prendre la main, **Ctrl-A r** rendre la main, **Ctrl-A d** se détacher. Le terminal local est restauré à la sortie (mode raw installé/restauré par RAII). Le client qui a la main transmet ses changements de dimensions.
 
 - **AGENT** — l'agent écrit ; l'humain observe et peut prendre la main.
-- **HUMAN** — seul l'humain écrit. L'agent garde `shell_list`, `shell_status`, `shell_read`, `shell_screen`. Exécution, écriture, interruption, redimensionnement et fermeture reçoivent `HUMAN_IN_CONTROL`. Les dimensions ne changent pas.
+- **HUMAN** — seul l'humain écrit. L'agent garde `shell_list`, `shell_status`, `shell_read`, `shell_screen`. Exécution, écriture, interruption, kill, redimensionnement et fermeture reçoivent `HUMAN_IN_CONTROL`. Les dimensions ne changent pas.
 
 Le changement de contrôle est sérialisé avec les écritures : le fil d'écriture du PTY revérifie le mode juste avant chaque écriture, donc une entrée agent encore en file lors d'une prise de main n'est **jamais rejouée**. Les octets déjà transmis au PTY ne sont pas révocables. Si l'humain se déconnecte en mode HUMAN, les écritures restent bloquées jusqu'à restitution explicite.
 
