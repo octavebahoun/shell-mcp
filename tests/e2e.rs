@@ -318,7 +318,7 @@ fn kill_stops_sigint_ignoring_process_keeps_bash() {
     // Un sleep qui ignore SIGINT survit à Ctrl+C…
     let r = a.ok(
         "shell_execute",
-        json!({"id": id, "command": "trap '' INT; sleep 30", "wait_ms": 200}),
+        json!({"id": id, "command": "bash -c \"trap '' INT; exec sleep 30\"", "wait_ms": 200}),
     );
     assert_eq!(r["state"], "running");
     a.ok("shell_interrupt", json!({"id": id}));

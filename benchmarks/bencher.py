@@ -298,6 +298,10 @@ def latency_suite(mode):
         m.call("shell_list", {})
     out["shell_open_resume"] = stats([m.call("shell_open", {})[1] for _ in range(n_fast)])
     out["shell_list"] = stats([m.call("shell_list", {})[1] for _ in range(n_fast)])
+    # kill à vide : ne touche pas Bash, rend killed=false
+    idle0 = m.call_ok("shell_kill", {"id": sid})
+    assert idle0.get("killed") is False, idle0
+    out["shell_kill_idle"] = stats([m.call("shell_kill", {"id": sid})[1] for _ in range(n_fast)])
     out["shell_status_idle"] = stats([m.call("shell_status", {"id": sid})[1] for _ in range(n_fast)])
     out["shell_screen_normal"] = stats([m.call("shell_screen", {"id": sid})[1] for _ in range(n_fast)])
     # read vide immédiat (curseur à la fin)
@@ -355,6 +359,24 @@ def latency_suite(mode):
         iback.append(wait_idle(m, sid))
     out["shell_interrupt_call"] = stats(icall)
     out["shell_interrupt_until_idle"] = stats(iback)
+    # kill : réponse + retour du shell (processus insensible à Ctrl+C)
+    kcall, kback = [], []
+    for _ in range(n_slow):
+        m.call_ok("shell_execute", {"id": sid, "command": "bash -c \"trap '' INT; exec sleep 10\"", "wait_ms": 0})
+        deadline = time.time() + 5
+        while True:
+            fg = m.call_ok("shell_status", {"id": sid}).get("foreground")
+            if fg == "sleep":
+                break
+            if time.time() > deadline:
+                raise RuntimeError(f"sleep jamais au premier plan (vu: {fg})")
+            time.sleep(0.01)
+        kv, dt, _e = m.call("shell_kill", {"id": sid})
+        assert kv.get("killed") is True, kv
+        kcall.append(dt)
+        kback.append(wait_idle(m, sid))
+    out["shell_kill_call"] = stats(kcall)
+    out["shell_kill_until_idle"] = stats(kback)
     # resize effectif : délai jusqu'à écran conforme
     eff = []
     for _ in range(n_slow):

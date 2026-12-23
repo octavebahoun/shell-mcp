@@ -46,7 +46,7 @@ if micro:
     j = micro.get("json_1024", {})
     A(f"- **Couches isolées (1 Kio)** : JSON serde sér {j.get('ser_us_median')} µs / désér {j.get('de_us_median')} µs, pipes {j.get('pipes_us_median')} µs, socket Unix écho {j.get('unix_echo_us_median')} µs, PTY direct {j.get('pty_direct_us_median')} µs.")
 A("")
-A("## Latences des 10 outils (full, médiane des répétitions)")
+A("## Latences des 11 outils (full, médiane des répétitions)")
 A("")
 A("| Outil / cas | p50 (ms) | p95 (ms) | n/rép |")
 A("| --- | --- | --- | --- |")
@@ -59,12 +59,14 @@ labels = [
     ("shell_screen_normal", "shell_screen normal"), ("shell_screen_alternate", "shell_screen alternatif"),
     ("shell_resize_call", "shell_resize appel"), ("shell_resize_until_screen", "shell_resize → effectif"),
     ("shell_interrupt_call", "shell_interrupt appel"), ("shell_interrupt_until_idle", "shell_interrupt → retour shell"),
+    ("shell_kill_idle", "shell_kill à vide"), ("shell_kill_call", "shell_kill appel"), ("shell_kill_until_idle", "shell_kill → retour shell"),
     ("shell_close_call", "shell_close appel"), ("shell_close_until_unlisted", "shell_close → libéré"),
 ]
 for key, label in labels:
     v = full["latences_outils"].get(key, {})
     if v:
         A(f"| {label} | {v.get('p50_des_p50_ms')} | {v.get('p95_des_p95_ms')} | {v.get('n_par_repetition')} |")
+A("- Note : les lignes `shell_kill` viennent d'une campagne `latence` ultérieure (même machine et protocole, binaire avec `shell_kill`).")
 A("")
 A("## Flux, activité, humain")
 A("")

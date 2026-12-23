@@ -16,7 +16,7 @@
 - **Surcoût MCP** (`shell_status`) : IPC socket direct p50 0.087 ms contre chaîne MCP complète p50 0.139 ms (distributions indépendantes, pas de soustraction de percentiles).
 - **Couches isolées (1 Kio)** : JSON serde sér 1.799 µs / désér 2.466 µs, pipes 12.293 µs, socket Unix écho 13.689 µs, PTY direct 83.299 µs.
 
-## Latences des 10 outils (full, médiane des répétitions)
+## Latences des 11 outils (full, médiane des répétitions)
 
 | Outil / cas | p50 (ms) | p95 (ms) | n/rép |
 | --- | --- | --- | --- |
@@ -36,8 +36,12 @@
 | shell_resize → effectif | 0.176 | 0.295 | 30 |
 | shell_interrupt appel | 0.343 | 0.818 | 30 |
 | shell_interrupt → retour shell | 1.784 | 3.548 | 30 |
+| shell_kill à vide | 0.136 | 0.382 | 1000 |
+| shell_kill appel | 0.25 | 0.855 | 30 |
+| shell_kill → retour shell | 1.612 | 3.402 | 30 |
 | shell_close appel | 0.288 | 0.872 | 30 |
 | shell_close → libéré | 0.253 | 0.663 | 30 |
+- Note : les lignes `shell_kill` viennent d'une campagne `latence` ultérieure (même machine et protocole, binaire avec `shell_kill`).
 
 ## Flux, activité, humain
 

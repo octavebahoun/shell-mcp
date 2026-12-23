@@ -1274,6 +1274,187 @@
       "p50_des_p50_ms": 0.253,
       "p95_des_p95_ms": 0.663,
       "n_par_repetition": 30
+    },
+    "shell_kill_idle": {
+      "par_repetition": [
+        {
+          "n": 1000,
+          "errors": 0,
+          "min_ms": 0.084,
+          "p50_ms": 0.127,
+          "p95_ms": 0.196,
+          "p99_ms": 0.261,
+          "max_ms": 0.328,
+          "mean_ms": 0.136
+        },
+        {
+          "n": 1000,
+          "errors": 0,
+          "min_ms": 0.085,
+          "p50_ms": 0.129,
+          "p95_ms": 0.202,
+          "p99_ms": 0.516,
+          "max_ms": 2.751,
+          "mean_ms": 0.146
+        },
+        {
+          "n": 1000,
+          "errors": 0,
+          "min_ms": 0.112,
+          "p50_ms": 0.152,
+          "p95_ms": 0.857,
+          "p99_ms": 2.945,
+          "max_ms": 13.468,
+          "mean_ms": 0.271
+        },
+        {
+          "n": 1000,
+          "errors": 0,
+          "min_ms": 0.146,
+          "p50_ms": 0.195,
+          "p95_ms": 3.005,
+          "p99_ms": 4.996,
+          "max_ms": 43.625,
+          "mean_ms": 0.681
+        },
+        {
+          "n": 1000,
+          "errors": 0,
+          "min_ms": 0.086,
+          "p50_ms": 0.136,
+          "p95_ms": 0.382,
+          "p99_ms": 1.175,
+          "max_ms": 2.595,
+          "mean_ms": 0.181
+        }
+      ],
+      "p50_des_p50_ms": 0.136,
+      "p95_des_p95_ms": 0.382,
+      "n_par_repetition": 1000
+    },
+    "shell_kill_call": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.183,
+          "p50_ms": 0.25,
+          "p95_ms": 3.001,
+          "p99_ms": 5.33,
+          "max_ms": 5.33,
+          "mean_ms": 0.683,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.183,
+          "p50_ms": 0.221,
+          "p95_ms": 0.695,
+          "p99_ms": 1.044,
+          "max_ms": 1.044,
+          "mean_ms": 0.31,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.157,
+          "p50_ms": 0.293,
+          "p95_ms": 13.211,
+          "p99_ms": 19.839,
+          "max_ms": 19.839,
+          "mean_ms": 1.795,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.177,
+          "p50_ms": 0.286,
+          "p95_ms": 0.855,
+          "p99_ms": 0.943,
+          "max_ms": 0.943,
+          "mean_ms": 0.351,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.179,
+          "p50_ms": 0.241,
+          "p95_ms": 0.401,
+          "p99_ms": 0.411,
+          "max_ms": 0.411,
+          "mean_ms": 0.264,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 0.25,
+      "p95_des_p95_ms": 0.855,
+      "n_par_repetition": 30
+    },
+    "shell_kill_until_idle": {
+      "par_repetition": [
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.305,
+          "p50_ms": 1.612,
+          "p95_ms": 7.86,
+          "p99_ms": 11.996,
+          "max_ms": 11.996,
+          "mean_ms": 2.319,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 0.904,
+          "p50_ms": 1.582,
+          "p95_ms": 3.402,
+          "p99_ms": 3.627,
+          "max_ms": 3.627,
+          "mean_ms": 1.829,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 1.488,
+          "p50_ms": 1.812,
+          "p95_ms": 40.647,
+          "p99_ms": 71.844,
+          "max_ms": 71.844,
+          "mean_ms": 10.086,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 1.424,
+          "p50_ms": 1.654,
+          "p95_ms": 3.034,
+          "p99_ms": 3.159,
+          "max_ms": 3.159,
+          "mean_ms": 1.771,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        },
+        {
+          "n": 30,
+          "errors": 0,
+          "min_ms": 1.423,
+          "p50_ms": 1.547,
+          "p95_ms": 1.761,
+          "p99_ms": 1.999,
+          "max_ms": 1.999,
+          "mean_ms": 1.577,
+          "percentiles_fiabilite": "faible effectif (<100) : percentiles indicatifs"
+        }
+      ],
+      "p50_des_p50_ms": 1.612,
+      "p95_des_p95_ms": 3.402,
+      "n_par_repetition": 30
     }
   },
   "micro_couches": {
