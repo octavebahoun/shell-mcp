@@ -866,7 +866,8 @@ def env_record():
     except Exception:
         pass
     commit = run(["git", "rev-parse", "--short", "HEAD"])
-    if commit and run(["git", "status", "--porcelain"]):
+    # Les résultats que la campagne elle-même écrit ne salissent pas le commit.
+    if commit and run(["git", "status", "--porcelain", "--", ".", ":!benchmarks/results"]):
         commit += " (+modifs non commitées)"
     return {
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
