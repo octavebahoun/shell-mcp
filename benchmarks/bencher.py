@@ -865,6 +865,9 @@ def env_record():
         sha = hashlib.sha256(open(BIN, "rb").read()).hexdigest()
     except Exception:
         pass
+    commit = run(["git", "rev-parse", "--short", "HEAD"])
+    if commit and run(["git", "status", "--porcelain"]):
+        commit += " (+modifs non commitées)"
     return {
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "os": run(["uname", "-a"]),
@@ -874,7 +877,7 @@ def env_record():
         "virt": run(["systemd-detect-virt"]) or "none/non détecté",
         "rustc": run(["rustc", "--version"]), "cargo": run(["cargo", "--version"]),
         "dependances_lock": deps,
-        "commit": "aucun (workspace sans dépôt git) ; binaire identifié par SHA-256",
+        "commit": commit or "aucun (workspace sans dépôt git) ; binaire identifié par SHA-256",
         "binaire": BIN, "binaire_sha256": sha,
         "mode_build": "release (profil du dépôt, symboles de débogage conservés pour le microbench)",
         "instrumentation_ajoutee": "aucune dans le serveur ; impact nul par construction",
